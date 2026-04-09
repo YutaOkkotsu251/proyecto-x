@@ -1,0 +1,64 @@
+version: '3.9'
+
+services:
+  # API Backend
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: neuro_ai_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./neuro_ai.db
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+      - MODEL_NAME=${MODEL_NAME:-mistral}
+      - HUGGINGFACE_API_KEY=${HUGGINGFACE_API_KEY:-}
+      - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
+    volumes:
+      - ./uploads:/app/uploads
+      - ./neuro_ai.db:/app/neuro_ai.db
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    command: uvicorn main_api:app --host 0.0.0.0 --port 8000
+
+  # LLM Service (Ollama)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: neuro_ai_ollama
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    command: serve
+
+  # Database (Optional PostgreSQL)
+  postgres:
+    image: postgres:16-alpine
+    container_name: neuro_ai_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-neuro_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-neuro_ai_password}
+      POSTGRES_DB: ${POSTGRES_DB:-neuro_ai_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neuro_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ollama_data:
+  postgres_data:
+
+networks:
+  default:
+    name: neuro_ai_network

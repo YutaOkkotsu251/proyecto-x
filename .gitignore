@@ -1,0 +1,10 @@
+.env
+*.sqlite3
+*.db
+__pycache__/
+*.pyc
+.venv/
+venv/
+venv_new/
+*.log
+security.log

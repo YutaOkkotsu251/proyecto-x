@@ -1,0 +1,7 @@
+pytest
+pytest-mock
+pre-commit
+ruff
+black
+spacy
+es-core-news-sm   # optional; ejecutar `python -m spacy download es_core_news_sm` si no está instalado
